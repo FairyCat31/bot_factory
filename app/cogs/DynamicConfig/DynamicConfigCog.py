@@ -1,18 +1,17 @@
 from disnake import ApplicationCommandInteraction, ButtonStyle, MessageInteraction
-from disnake.ui import Button, StringSelect
 from disnake.ext import commands
+from disnake.ui import Button, StringSelect
+from utils.smartdisnake import SmartBot, SmartEmbed
 
-from .config import init_cfg, load_cfg, dump_cfg
-from app.utils.smartdisnake import SmartBot, SmartEmbed
-from app.utils.logger import logger
+from .config import dump_cfg, init_cfg, load_cfg
 
 
 class DynamicConfigCog(commands.Cog):
     def __init__(self, bot: SmartBot):
         self.bot = bot
+        self.log = bot.log.bind(componnent="DynConf")
         init_cfg()
         self.cfg = load_cfg()
-
 
     def list_vars(self) -> str:
         lines = []
@@ -26,25 +25,46 @@ class DynamicConfigCog(commands.Cog):
 
         return "\n".join(lines)
 
-
     async def config(self, inter: ApplicationCommandInteraction):
         await self.start_menu(inter)
 
-    async def start_menu(self, inter: MessageInteraction | ApplicationCommandInteraction):
-        embed = SmartEmbed(self.bot.cfg.embeds["dynamic_config_main"].model_dump(exclude_none=True),
-                           dyn_vars={"SettingFields": self.list_vars()})
-        button = [Button(label="Редактировать", emoji="🔧", style=ButtonStyle.primary, custom_id="settings_menu")]
+    async def start_menu(
+        self, inter: MessageInteraction | ApplicationCommandInteraction
+    ):
+        embed = SmartEmbed(
+            self.bot.cfg.embeds["dynamic_config_main"].model_dump(exclude_none=True),
+            dyn_vars={"SettingFields": self.list_vars()},
+        )
+        button = [
+            Button(
+                label="Редактировать",
+                emoji="🔧",
+                style=ButtonStyle.primary,
+                custom_id="settings_menu",
+            )
+        ]
         if isinstance(inter, MessageInteraction):
             await inter.response.edit_message("", embed=embed, components=button)
         else:
-            await inter.response.send_message("", embed=embed, components=button, ephemeral=True)
+            await inter.response.send_message(
+                "", embed=embed, components=button, ephemeral=True
+            )
 
     async def settings_menu(self, inter: MessageInteraction):
-        button = Button(label="Назад", emoji="🔙", style=ButtonStyle.secondary, custom_id="start_menu")
-        selector = StringSelect(custom_id="select_setting",
-                     placeholder="Выберите опцию...",
-                     options= [name for name in self.cfg.variables.keys()])
-        await inter.response.edit_message("Test", components=[selector, button], embed=None)
+        button = Button(
+            label="Назад",
+            emoji="🔙",
+            style=ButtonStyle.secondary,
+            custom_id="start_menu",
+        )
+        selector = StringSelect(
+            custom_id="select_setting",
+            placeholder="Выберите опцию...",
+            options=[name for name in self.cfg.variables.keys()],
+        )
+        await inter.response.edit_message(
+            "Test", components=[selector, button], embed=None
+        )
 
     async def select_setting(self, inter: MessageInteraction):
         var_name = inter.values[0]
@@ -61,7 +81,7 @@ class DynamicConfigCog(commands.Cog):
             case "start_menu":
                 await self.start_menu(inter)
             case _:
-                logger.warning(f"Button {inter.component.custom_id} not recognized")
+                self.log.warning(f"Button {inter.component.custom_id} not recognized")
                 await inter.response.defer()
 
     @commands.Cog.listener("on_dropdown")
@@ -70,12 +90,12 @@ class DynamicConfigCog(commands.Cog):
             case "select_setting":
                 await self.select_setting(inter)
             case _:
-                logger.warning(f"Select {inter.component.custom_id} not recognized")
+                self.log.warning(f"Select {inter.component.custom_id} not recognized")
                 await inter.response.defer()
 
 
 def build(bot: SmartBot):
-    cfg_cmd = bot.cfg.cmds["main_cfg"]
+    cfg_cmd = bot.cfg.commands["main_cfg"]
 
     class BuildDynamicConfigCog(DynamicConfigCog):
         @commands.guild_only()
