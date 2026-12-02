@@ -4,7 +4,7 @@ from typing import Optional, Literal
 
 from pydantic import BaseModel
 
-from app.factory.settings import DynamicConfigSettings as Settings
+from factory.settings import DynamicConfigSettings as Settings
 
 
 _path = Path(Settings.CONFIG_PATH)
