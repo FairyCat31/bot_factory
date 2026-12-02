@@ -1,6 +1,6 @@
-from pydantic import BaseModel, Field, AnyHttpUrl
+from typing import Optional
 
-from app.utils.logger import LoggerConfig
+from pydantic import BaseModel, Field, AnyHttpUrl, RootModel
 
 
 class SlashCommand(BaseModel):
